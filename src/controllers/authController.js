@@ -19,6 +19,9 @@ export const registerUser = async (req, res) => {
     password: hashedPassword,
   });
 
+  const newSession = await createSession(newUser._id);
+  setSessionCookies(res, newSession);
+
   res.status(201).json(newUser);
 };
 
@@ -26,7 +29,7 @@ export const loginUser = async (req, res) => {
   const { email, password } = req.body;
   const user = await User.findOne({ email });
 
-  if (user) {
+  if (!user) {
     throw createHttpError(401, 'Invalid credentials');
   }
 
@@ -81,8 +84,10 @@ export const refreshUserSession = async (req, res) => {
     throw createHttpError(401, 'Session token expired');
   }
 
- const newSession = await createSession(session.userId);
- setSessionCookies(res, newSession);
+  await session.deleteOne();
+
+  const newSession = await createSession(session.userId);
+  setSessionCookies(res, newSession);
 
   res.status(200).json({
     message: 'Session refreshed',
